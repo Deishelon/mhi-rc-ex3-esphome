@@ -4,6 +4,7 @@
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/button/button.h"
+#include "esphome/components/time/real_time_clock.h"
 #include "esphome/components/uart/uart.h"
 #include <string>
 
@@ -71,12 +72,16 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   void set_op_data_interval(uint32_t minutes) { op_data_interval_minutes_ = minutes; }
   void set_op_data_echo_delay(uint32_t ms) { op_data_echo_delay_ms_ = ms; }
   void request_op_data();
+  void request_status();
+  void set_time(time::RealTimeClock *t) { time_ = t; }
 
   void set_indoor_temperature_sensor(sensor::Sensor *s)    { indoor_temperature_sensor_    = s; }
   void set_outdoor_temperature_sensor(sensor::Sensor *s)   { outdoor_temperature_sensor_   = s; }
   void set_return_air_temperature_sensor(sensor::Sensor *s){ return_air_temperature_sensor_ = s; }
   void set_compressor_frequency_sensor(sensor::Sensor *s)  { compressor_frequency_sensor_  = s; }
   void set_indoor_fan_speed_sensor(sensor::Sensor *s)      { indoor_fan_speed_sensor_      = s; }
+  void set_last_status_refresh_sensor(sensor::Sensor *s)   { last_status_refresh_sensor_   = s; }
+  void set_last_op_data_refresh_sensor(sensor::Sensor *s)  { last_op_data_refresh_sensor_  = s; }
 
  protected:
   void send_command(const char *payload, size_t len);
@@ -155,11 +160,16 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   bool     status_pending_{false};    // status poll waiting for the bus
   std::string raw_command_;           // send_raw_command() body; sent instead of the HA state
 
+  void publish_refresh_timestamp_(sensor::Sensor *s);
+
+  time::RealTimeClock *time_{nullptr};
   sensor::Sensor *indoor_temperature_sensor_    {nullptr};
   sensor::Sensor *outdoor_temperature_sensor_   {nullptr};
   sensor::Sensor *return_air_temperature_sensor_{nullptr};
   sensor::Sensor *compressor_frequency_sensor_  {nullptr};
   sensor::Sensor *indoor_fan_speed_sensor_      {nullptr};
+  sensor::Sensor *last_status_refresh_sensor_   {nullptr};
+  sensor::Sensor *last_op_data_refresh_sensor_  {nullptr};
 };
 
 class RcEx3OpDataButton : public button::Button {
@@ -170,6 +180,18 @@ class RcEx3OpDataButton : public button::Button {
   void press_action() override {
     if (parent_ != nullptr)
       parent_->request_op_data();
+  }
+  RcEx3Climate *parent_{nullptr};
+};
+
+class RcEx3StatusButton : public button::Button {
+ public:
+  void set_parent(RcEx3Climate *parent) { parent_ = parent; }
+
+ protected:
+  void press_action() override {
+    if (parent_ != nullptr)
+      parent_->request_status();
   }
   RcEx3Climate *parent_{nullptr};
 };

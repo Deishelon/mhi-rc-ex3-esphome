@@ -47,6 +47,23 @@ void RcEx3Climate::request_op_data() {
   op_data_pending_ = true;
 }
 
+void RcEx3Climate::request_status() {
+  if (status_pending_) {
+    ESP_LOGD(TAG, "status poll already in progress");
+    return;
+  }
+  status_pending_ = true;
+  status_retry_left_ = true;
+}
+
+void RcEx3Climate::publish_refresh_timestamp_(sensor::Sensor *s) {
+  if (s == nullptr || time_ == nullptr)
+    return;
+  auto now = time_->now();
+  if (now.is_valid())
+    s->publish_state(now.timestamp);
+}
+
 void RcEx3Climate::update() {
   // A command's confirming poll reads the state anyway: skip this poll if one
   // is still to come, or if a status was applied within half an interval (so
@@ -507,6 +524,7 @@ bool RcEx3Climate::parse_status_response(const char *buf, size_t len) {
     return true;
   }
   last_status_applied_ms_ = millis();
+  publish_refresh_timestamp_(last_status_refresh_sensor_);
 
   this->mode = (pwr_c == '1') ? wire_to_climate_mode(mode_c - '0') : climate::CLIMATE_MODE_OFF;
   switch (fan_c) {
@@ -562,6 +580,7 @@ void RcEx3Climate::parse_operational_data(const char *buf, size_t len) {
 
   last_op_data_ms_ = op_data_cycle_ms_;
   op_data_ever_received_ = true;
+  publish_refresh_timestamp_(last_op_data_refresh_sensor_);
   this->current_temperature = indoor_air;
   this->publish_state();
 }

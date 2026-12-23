@@ -1,13 +1,17 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import climate, uart, sensor, button
+from esphome.components import climate, uart, sensor, button, time
 from esphome.const import (
+    CONF_TIME_ID,
+    CONF_UPDATE_INTERVAL,
     DEVICE_CLASS_TEMPERATURE,
+    DEVICE_CLASS_TIMESTAMP,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
     UNIT_CELSIUS,
     UNIT_HERTZ,
     UNIT_MINUTE,
+    UNIT_SECOND,
 )
 
 from . import rc_ex3_ns
@@ -22,6 +26,7 @@ RcEx3Climate = rc_ex3_ns.class_(
     cg.PollingComponent,
 )
 RcEx3OpDataButton = rc_ex3_ns.class_("RcEx3OpDataButton", button.Button)
+RcEx3StatusButton = rc_ex3_ns.class_("RcEx3StatusButton", button.Button)
 
 CONF_OP_DATA_INTERVAL       = "op_data_interval"
 CONF_OP_DATA_ECHO_DELAY     = "op_data_echo_delay"
@@ -32,11 +37,16 @@ CONF_COMPRESSOR_FREQUENCY   = "compressor_frequency"
 CONF_INDOOR_FAN_SPEED       = "indoor_fan_speed"
 CONF_OP_DATA_BUTTON         = "op_data_button"
 CONF_OP_DATA_INTERVAL_SENSOR = "op_data_interval_sensor"
+CONF_STATUS_BUTTON          = "status_button"
+CONF_STATUS_INTERVAL_SENSOR = "status_interval_sensor"
+CONF_LAST_STATUS_REFRESH    = "last_status_refresh"
+CONF_LAST_OP_DATA_REFRESH   = "last_op_data_refresh"
 
 CONFIG_SCHEMA = (
     climate.climate_schema(RcEx3Climate)
     .extend(
         {
+            cv.Optional(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
             cv.Optional(CONF_OP_DATA_INTERVAL, default=0): cv.int_range(min=0, max=1440),
             cv.Optional(CONF_OP_DATA_ECHO_DELAY, default="500ms"): cv.All(
                 cv.positive_time_period_milliseconds,
@@ -82,6 +92,25 @@ CONFIG_SCHEMA = (
                 icon="mdi:timer-outline",
                 entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
+            cv.Optional(CONF_STATUS_BUTTON): button.button_schema(
+                RcEx3StatusButton,
+                icon="mdi:refresh",
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_STATUS_INTERVAL_SENSOR): sensor.sensor_schema(
+                unit_of_measurement=UNIT_SECOND,
+                accuracy_decimals=0,
+                icon="mdi:timer-outline",
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_LAST_STATUS_REFRESH): sensor.sensor_schema(
+                device_class=DEVICE_CLASS_TIMESTAMP,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_LAST_OP_DATA_REFRESH): sensor.sensor_schema(
+                device_class=DEVICE_CLASS_TIMESTAMP,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
         }
     )
     .extend(uart.UART_DEVICE_SCHEMA)
@@ -124,3 +153,23 @@ async def to_code(config):
     if CONF_OP_DATA_INTERVAL_SENSOR in config:
         sens = await sensor.new_sensor(config[CONF_OP_DATA_INTERVAL_SENSOR])
         cg.add(sens.publish_state(config[CONF_OP_DATA_INTERVAL]))
+
+    if CONF_STATUS_BUTTON in config:
+        btn = await button.new_button(config[CONF_STATUS_BUTTON])
+        cg.add(btn.set_parent(var))
+
+    if CONF_STATUS_INTERVAL_SENSOR in config:
+        sens = await sensor.new_sensor(config[CONF_STATUS_INTERVAL_SENSOR])
+        cg.add(sens.publish_state(config[CONF_UPDATE_INTERVAL].total_seconds))
+
+    if CONF_TIME_ID in config:
+        time_comp = await cg.get_variable(config[CONF_TIME_ID])
+        cg.add(var.set_time(time_comp))
+
+    if CONF_LAST_STATUS_REFRESH in config:
+        sens = await sensor.new_sensor(config[CONF_LAST_STATUS_REFRESH])
+        cg.add(var.set_last_status_refresh_sensor(sens))
+
+    if CONF_LAST_OP_DATA_REFRESH in config:
+        sens = await sensor.new_sensor(config[CONF_LAST_OP_DATA_REFRESH])
+        cg.add(var.set_last_op_data_refresh_sensor(sens))

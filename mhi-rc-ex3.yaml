@@ -74,6 +74,7 @@ climate:
   - platform: rc_ex3
     name: "Living Room AC"
     uart_id: rc_ex3_uart
+    time_id: ha_time
     update_interval: 5min   # status poll cadence
     op_data_interval: 5    # 0 = disable diagnostic sensor requests (prevents "communicating with PC" mode)
     # op_data_echo_delay: 500ms   # pause before each op-data "not ready" echo (default 500ms; 0 = immediate)
@@ -104,3 +105,15 @@ climate:
 
     op_data_interval_sensor:
       name: "AC Diagnostic Poll Interval"
+
+    status_button:
+      name: "AC Poll Status"
+
+    status_interval_sensor:
+      name: "AC Status Poll Interval"
+
+    last_status_refresh:
+      name: "AC Last Status Refresh"
+
+    last_op_data_refresh:
+      name: "AC Last Diagnostic Refresh"
