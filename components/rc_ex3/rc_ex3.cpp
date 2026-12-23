@@ -21,12 +21,7 @@ climate::ClimateTraits RcEx3Climate::traits() {
     climate::CLIMATE_MODE_DRY,
     climate::CLIMATE_MODE_FAN_ONLY,
   });
-  traits.set_supported_fan_modes({
-    climate::CLIMATE_FAN_AUTO,
-    climate::CLIMATE_FAN_LOW,
-    climate::CLIMATE_FAN_MEDIUM,
-    climate::CLIMATE_FAN_HIGH,
-  });
+  traits.set_supported_fan_modes({climate::CLIMATE_FAN_AUTO});
   traits.set_visual_min_temperature(TEMP_MIN_C);
   traits.set_visual_max_temperature(TEMP_MAX_C);
   traits.set_visual_temperature_step(0.5f);
@@ -36,7 +31,7 @@ climate::ClimateTraits RcEx3Climate::traits() {
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
 void RcEx3Climate::setup() {
-  this->set_supported_custom_fan_modes({"4"});
+  this->set_supported_custom_fan_modes({"1", "2", "3", "4"});
   this->mode                = climate::CLIMATE_MODE_OFF;
   this->target_temperature  = 22.0f;
   this->current_temperature = NAN;
@@ -506,11 +501,11 @@ bool RcEx3Climate::parse_status_response(const char *buf, size_t len) {
 
   this->mode = (pwr_c == '1') ? wire_to_climate_mode(mode_c - '0') : climate::CLIMATE_MODE_OFF;
   switch (fan_c) {
-    case '0': this->set_fan_mode_(climate::CLIMATE_FAN_LOW);    break;
-    case '1': this->set_fan_mode_(climate::CLIMATE_FAN_MEDIUM); break;
-    case '2': this->set_fan_mode_(climate::CLIMATE_FAN_HIGH);   break;
-    case '6': this->set_custom_fan_mode_("4");                  break;
-    default:  this->set_fan_mode_(climate::CLIMATE_FAN_AUTO);   break;
+    case '0': this->set_custom_fan_mode_("1");                break;
+    case '1': this->set_custom_fan_mode_("2");                break;
+    case '2': this->set_custom_fan_mode_("3");                break;
+    case '6': this->set_custom_fan_mode_("4");                break;
+    default:  this->set_fan_mode_(climate::CLIMATE_FAN_AUTO); break;
   }
   this->target_temperature = temp_c;
   if (std::isnan(this->current_temperature) && indoor_temperature_sensor_ &&
@@ -698,17 +693,14 @@ climate::ClimateMode RcEx3Climate::wire_to_climate_mode(uint8_t v) {
   }
 }
 
-// Standard fan modes (low/medium/high) + custom "4" ↔ wire speeds 0/1/2/6; auto is 7.
+// Custom fan modes "1".."4" ↔ wire speeds 0/1/2/6; auto is 7.
 uint8_t RcEx3Climate::fan_mode_to_wire() const {
-  if (this->has_custom_fan_mode() && this->get_custom_fan_mode() == "4")
-    return 0x06;
-  if (this->fan_mode.has_value()) {
-    switch (*this->fan_mode) {
-      case climate::CLIMATE_FAN_LOW:    return 0x00;
-      case climate::CLIMATE_FAN_MEDIUM: return 0x01;
-      case climate::CLIMATE_FAN_HIGH:   return 0x02;
-      default:                          return 0x07;
-    }
+  if (this->has_custom_fan_mode()) {
+    const auto mode = this->get_custom_fan_mode();
+    if (mode == "1") return 0x00;
+    if (mode == "2") return 0x01;
+    if (mode == "3") return 0x02;
+    if (mode == "4") return 0x06;
   }
   return 0x07;
 }
