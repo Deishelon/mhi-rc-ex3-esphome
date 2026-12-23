@@ -102,5 +102,5 @@ climate:
     op_data_button:
       name: "AC Poll Diagnostic Data"
 
-    op_data_interval_number:
+    op_data_interval_sensor:
       name: "AC Diagnostic Poll Interval"

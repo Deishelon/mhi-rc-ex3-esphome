@@ -1,9 +1,8 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import climate, uart, sensor, button, number
+from esphome.components import climate, uart, sensor, button
 from esphome.const import (
     DEVICE_CLASS_TEMPERATURE,
-    ENTITY_CATEGORY_CONFIG,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
     UNIT_CELSIUS,
@@ -14,7 +13,7 @@ from esphome.const import (
 from . import rc_ex3_ns
 
 DEPENDENCIES = ["uart"]
-AUTO_LOAD = ["climate", "sensor", "button", "number"]
+AUTO_LOAD = ["climate", "sensor", "button"]
 
 RcEx3Climate = rc_ex3_ns.class_(
     "RcEx3Climate",
@@ -23,7 +22,6 @@ RcEx3Climate = rc_ex3_ns.class_(
     cg.PollingComponent,
 )
 RcEx3OpDataButton = rc_ex3_ns.class_("RcEx3OpDataButton", button.Button)
-RcEx3OpDataIntervalNumber = rc_ex3_ns.class_("RcEx3OpDataIntervalNumber", number.Number)
 
 CONF_OP_DATA_INTERVAL       = "op_data_interval"
 CONF_OP_DATA_ECHO_DELAY     = "op_data_echo_delay"
@@ -33,7 +31,7 @@ CONF_RETURN_AIR_TEMPERATURE = "return_air_temperature"
 CONF_COMPRESSOR_FREQUENCY   = "compressor_frequency"
 CONF_INDOOR_FAN_SPEED       = "indoor_fan_speed"
 CONF_OP_DATA_BUTTON         = "op_data_button"
-CONF_OP_DATA_INTERVAL_NUMBER = "op_data_interval_number"
+CONF_OP_DATA_INTERVAL_SENSOR = "op_data_interval_sensor"
 
 CONFIG_SCHEMA = (
     climate.climate_schema(RcEx3Climate)
@@ -78,11 +76,11 @@ CONFIG_SCHEMA = (
                 icon="mdi:refresh",
                 entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
-            cv.Optional(CONF_OP_DATA_INTERVAL_NUMBER): number.number_schema(
-                RcEx3OpDataIntervalNumber,
-                icon="mdi:timer-outline",
+            cv.Optional(CONF_OP_DATA_INTERVAL_SENSOR): sensor.sensor_schema(
                 unit_of_measurement=UNIT_MINUTE,
-                entity_category=ENTITY_CATEGORY_CONFIG,
+                accuracy_decimals=0,
+                icon="mdi:timer-outline",
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
         }
     )
@@ -123,12 +121,6 @@ async def to_code(config):
         btn = await button.new_button(config[CONF_OP_DATA_BUTTON])
         cg.add(btn.set_parent(var))
 
-    if CONF_OP_DATA_INTERVAL_NUMBER in config:
-        num = await number.new_number(
-            config[CONF_OP_DATA_INTERVAL_NUMBER],
-            min_value=0,
-            max_value=1440,
-            step=1,
-        )
-        cg.add(num.set_parent(var))
-        cg.add(num.publish_state(config[CONF_OP_DATA_INTERVAL]))
+    if CONF_OP_DATA_INTERVAL_SENSOR in config:
+        sens = await sensor.new_sensor(config[CONF_OP_DATA_INTERVAL_SENSOR])
+        cg.add(sens.publish_state(config[CONF_OP_DATA_INTERVAL]))
