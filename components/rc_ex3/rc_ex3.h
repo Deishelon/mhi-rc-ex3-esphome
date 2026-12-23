@@ -4,6 +4,7 @@
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/button/button.h"
+#include "esphome/components/number/number.h"
 #include "esphome/components/uart/uart.h"
 #include <string>
 
@@ -170,6 +171,19 @@ class RcEx3OpDataButton : public button::Button {
   void press_action() override {
     if (parent_ != nullptr)
       parent_->request_op_data();
+  }
+  RcEx3Climate *parent_{nullptr};
+};
+
+class RcEx3OpDataIntervalNumber : public number::Number {
+ public:
+  void set_parent(RcEx3Climate *parent) { parent_ = parent; }
+
+ protected:
+  void control(float value) override {
+    if (parent_ != nullptr)
+      parent_->set_op_data_interval(static_cast<uint32_t>(value));
+    this->publish_state(value);
   }
   RcEx3Climate *parent_{nullptr};
 };
