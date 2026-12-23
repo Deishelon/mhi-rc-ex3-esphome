@@ -38,6 +38,15 @@ void RcEx3Climate::setup() {
   this->status_pending_ = true;  // read the unit's state now, not at the first update()
 }
 
+void RcEx3Climate::request_op_data() {
+  if (op_data_pending_ || op_data_active_) {
+    ESP_LOGD(TAG, "op-data poll already in progress");
+    return;
+  }
+  op_data_cycle_ms_ = millis();
+  op_data_pending_ = true;
+}
+
 void RcEx3Climate::update() {
   // A command's confirming poll reads the state anyway: skip this poll if one
   // is still to come, or if a status was applied within half an interval (so

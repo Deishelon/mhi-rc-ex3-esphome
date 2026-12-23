@@ -98,3 +98,6 @@ climate:
     indoor_fan_speed:
       name: "AC Indoor Fan Speed (raw)"
       id: ac_indoor_fan
+
+    op_data_button:
+      name: "AC Poll Diagnostic Data"

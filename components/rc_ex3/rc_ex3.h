@@ -3,6 +3,7 @@
 #include "esphome/core/component.h"
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
+#include "esphome/components/button/button.h"
 #include "esphome/components/uart/uart.h"
 #include <string>
 
@@ -69,6 +70,7 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
 
   void set_op_data_interval(uint32_t minutes) { op_data_interval_minutes_ = minutes; }
   void set_op_data_echo_delay(uint32_t ms) { op_data_echo_delay_ms_ = ms; }
+  void request_op_data();
 
   void set_indoor_temperature_sensor(sensor::Sensor *s)    { indoor_temperature_sensor_    = s; }
   void set_outdoor_temperature_sensor(sensor::Sensor *s)   { outdoor_temperature_sensor_   = s; }
@@ -158,6 +160,18 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   sensor::Sensor *return_air_temperature_sensor_{nullptr};
   sensor::Sensor *compressor_frequency_sensor_  {nullptr};
   sensor::Sensor *indoor_fan_speed_sensor_      {nullptr};
+};
+
+class RcEx3OpDataButton : public button::Button {
+ public:
+  void set_parent(RcEx3Climate *parent) { parent_ = parent; }
+
+ protected:
+  void press_action() override {
+    if (parent_ != nullptr)
+      parent_->request_op_data();
+  }
+  RcEx3Climate *parent_{nullptr};
 };
 
 }  // namespace rc_ex3

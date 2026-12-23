@@ -1,8 +1,9 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import climate, uart, sensor
+from esphome.components import climate, uart, sensor, button
 from esphome.const import (
     DEVICE_CLASS_TEMPERATURE,
+    ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
     UNIT_CELSIUS,
     UNIT_HERTZ,
@@ -11,7 +12,7 @@ from esphome.const import (
 from . import rc_ex3_ns
 
 DEPENDENCIES = ["uart"]
-AUTO_LOAD = ["climate", "sensor"]
+AUTO_LOAD = ["climate", "sensor", "button"]
 
 RcEx3Climate = rc_ex3_ns.class_(
     "RcEx3Climate",
@@ -19,6 +20,7 @@ RcEx3Climate = rc_ex3_ns.class_(
     uart.UARTDevice,
     cg.PollingComponent,
 )
+RcEx3OpDataButton = rc_ex3_ns.class_("RcEx3OpDataButton", button.Button)
 
 CONF_OP_DATA_INTERVAL       = "op_data_interval"
 CONF_OP_DATA_ECHO_DELAY     = "op_data_echo_delay"
@@ -27,6 +29,7 @@ CONF_OUTDOOR_TEMPERATURE    = "outdoor_temperature"
 CONF_RETURN_AIR_TEMPERATURE = "return_air_temperature"
 CONF_COMPRESSOR_FREQUENCY   = "compressor_frequency"
 CONF_INDOOR_FAN_SPEED       = "indoor_fan_speed"
+CONF_OP_DATA_BUTTON         = "op_data_button"
 
 CONFIG_SCHEMA = (
     climate.climate_schema(RcEx3Climate)
@@ -66,6 +69,11 @@ CONFIG_SCHEMA = (
                 icon="mdi:fan",
                 state_class=STATE_CLASS_MEASUREMENT,
             ),
+            cv.Optional(CONF_OP_DATA_BUTTON): button.button_schema(
+                RcEx3OpDataButton,
+                icon="mdi:refresh",
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
         }
     )
     .extend(uart.UART_DEVICE_SCHEMA)
@@ -100,3 +108,7 @@ async def to_code(config):
     if CONF_INDOOR_FAN_SPEED in config:
         sens = await sensor.new_sensor(config[CONF_INDOOR_FAN_SPEED])
         cg.add(var.set_indoor_fan_speed_sensor(sens))
+
+    if CONF_OP_DATA_BUTTON in config:
+        btn = await button.new_button(config[CONF_OP_DATA_BUTTON])
+        cg.add(btn.set_parent(var))
