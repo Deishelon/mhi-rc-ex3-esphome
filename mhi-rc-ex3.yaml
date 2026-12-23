@@ -54,8 +54,8 @@ time:
 external_components:
   - source:
       type: git
-      url: https://github.com/hump-coder/mhi-rc-ex3-esphome.git
-      ref: a7dccb3ee3aeee8494884053319c9f316e067ef0
+      url: https://github.com/Deishelon/mhi-rc-ex3-esphome.git
+      ref: 5dd5dd534d8a3e680743463cdbb9068c23eee248
     refresh: 0s
     components: [rc_ex3]
 
