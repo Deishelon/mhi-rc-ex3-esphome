@@ -97,8 +97,7 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   uint8_t calc_checksum(const char *data, size_t len);
   size_t  hex_to_bytes(const char *hex, uint8_t *out, size_t max_out);
 
-  static uint8_t              custom_fan_mode_to_wire(StringRef mode);
-  static const char          *wire_to_custom_fan_mode(char c);
+  uint8_t                     fan_mode_to_wire() const;
   static uint8_t              climate_mode_to_wire(climate::ClimateMode mode);
   static climate::ClimateMode wire_to_climate_mode(uint8_t wire_val);
 
