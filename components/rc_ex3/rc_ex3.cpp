@@ -318,15 +318,22 @@ void RcEx3Climate::send_command_() {
   uint8_t power = (fields & CMD_FIELD_POWER) ? (off ? 0 : 1) : 0xFF;
   uint8_t mode  = (fields & CMD_FIELD_MODE) && !off ? climate_mode_to_wire(this->mode) : 0xFF;
   uint8_t fan   = (fields & CMD_FIELD_FAN) ? this->fan_mode_to_wire() : 0xFF;
-  const float temp_c = std::isfinite(this->target_temperature)
-                           ? std::min(std::max(this->target_temperature, TEMP_MIN_C), TEMP_MAX_C)
-                           : 22.0f;
+  const float safe_offset =
+      (std::isfinite(this->auto_temp_offset_) && this->auto_temp_offset_ >= -6.0f && this->auto_temp_offset_ <= 6.0f)
+          ? this->auto_temp_offset_
+          : 0.0f;
+  const float temp_c = this->auto_temp_mode_
+                           ? (24.0f + safe_offset)
+                           : (std::isfinite(this->target_temperature)
+                                  ? std::min(std::max(this->target_temperature, TEMP_MIN_C), TEMP_MAX_C)
+                                  : 22.0f);
+  uint8_t temp_mode_wire = this->auto_temp_mode_ ? 0x01 : 0x03;
   uint8_t temp_wire = static_cast<uint8_t>(lroundf(temp_c * 2.0f));
 
   char buf[64];
   size_t len = snprintf(buf, sizeof(buf),
-    "RSSL13FF0001%.2X02%.2X03%.2X04FF0503%.2X06FF0FFF43FF",
-    power, mode, fan, temp_wire);
+    "RSSL13FF0001%.2X02%.2X03%.2X04FF05%.2X%.2X06FF0FFF43FF",
+    power, mode, fan, temp_mode_wire, temp_wire);
 
   ESP_LOGI(TAG, "tx → power=0x%02X mode=0x%02X fan=0x%02X temp_wire=%d (%.1f°C) (FF = unchanged)",
            power, mode, fan, temp_wire, this->target_temperature);
@@ -510,6 +517,7 @@ bool RcEx3Climate::parse_status_response(const char *buf, size_t len) {
   char tmp[3] = {buf[30], buf[31], '\0'};
   unsigned int raw_temp = static_cast<unsigned int>(strtol(tmp, nullptr, 16));
   float temp_c = raw_temp * 0.5f;
+  bool auto_temp = (buf[29] == '1');
   // The additive checksum misses swapped characters (2C ↔ C2 = 22 ↔ 97 °C), so
   // reject implausible setpoints rather than store and later resend them.
   if (temp_c < TEMP_MIN_C - 6.0f || temp_c > TEMP_MAX_C + 5.0f) {
@@ -531,6 +539,16 @@ bool RcEx3Climate::parse_status_response(const char *buf, size_t len) {
   publish_refresh_timestamp_(last_status_refresh_sensor_);
 
   this->mode = (pwr_c == '1') ? wire_to_climate_mode(mode_c - '0') : climate::CLIMATE_MODE_OFF;
+  this->auto_temp_mode_ = auto_temp;
+  if (this->auto_temp_switch_ != nullptr)
+    this->auto_temp_switch_->publish_state(auto_temp);
+  if (auto_temp) {
+    float raw_offset = temp_c - 24.0f;
+    float offset = (raw_offset >= -6.0f && raw_offset <= 6.0f) ? raw_offset : 0.0f;
+    this->auto_temp_offset_ = offset;
+    if (this->auto_temp_offset_number_ != nullptr)
+      this->auto_temp_offset_number_->publish_state(offset);
+  }
   switch (fan_c) {
     case '0': this->set_custom_fan_mode_("1");                break;
     case '1': this->set_custom_fan_mode_("2");                break;
@@ -749,6 +767,22 @@ size_t RcEx3Climate::hex_to_bytes(const char *hex, uint8_t *out, size_t max_out)
     hex += 2;
   }
   return count;
+}
+
+void RcEx3Climate::set_auto_temp_mode(bool enabled) {
+  this->auto_temp_mode_ = enabled;
+  if (this->auto_temp_switch_ != nullptr)
+    this->auto_temp_switch_->publish_state(enabled);
+  this->command_pending_ = true;
+}
+
+void RcEx3Climate::set_auto_temp_offset(float offset) {
+  float clamped = std::min(std::max(offset, -6.0f), 6.0f);
+  this->auto_temp_offset_ = clamped;
+  if (this->auto_temp_offset_number_ != nullptr)
+    this->auto_temp_offset_number_->publish_state(clamped);
+  if (this->auto_temp_mode_)
+    this->command_pending_ = true;
 }
 
 }  // namespace rc_ex3

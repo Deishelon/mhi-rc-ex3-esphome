@@ -4,6 +4,8 @@
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/button/button.h"
+#include "esphome/components/switch/switch.h"
+#include "esphome/components/number/number.h"
 #ifdef USE_TIME
 #include "esphome/components/time/real_time_clock.h"
 #endif
@@ -86,6 +88,10 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   void set_indoor_fan_speed_sensor(sensor::Sensor *s)      { indoor_fan_speed_sensor_      = s; }
   void set_last_status_refresh_sensor(sensor::Sensor *s)   { last_status_refresh_sensor_   = s; }
   void set_last_op_data_refresh_sensor(sensor::Sensor *s)  { last_op_data_refresh_sensor_  = s; }
+  void set_auto_temp_switch(switch_::Switch *sw)           { auto_temp_switch_             = sw; }
+  void set_auto_temp_offset_number(number::Number *num)    { auto_temp_offset_number_      = num; }
+  void set_auto_temp_mode(bool enabled);
+  void set_auto_temp_offset(float offset);
 
  protected:
   void send_command(const char *payload, size_t len);
@@ -176,6 +182,10 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   sensor::Sensor *indoor_fan_speed_sensor_      {nullptr};
   sensor::Sensor *last_status_refresh_sensor_   {nullptr};
   sensor::Sensor *last_op_data_refresh_sensor_  {nullptr};
+  switch_::Switch *auto_temp_switch_            {nullptr};
+  number::Number *auto_temp_offset_number_      {nullptr};
+  bool auto_temp_mode_{false};
+  float auto_temp_offset_{0.0f};
 };
 
 class RcEx3OpDataButton : public button::Button {
@@ -198,6 +208,30 @@ class RcEx3StatusButton : public button::Button {
   void press_action() override {
     if (parent_ != nullptr)
       parent_->request_status();
+  }
+  RcEx3Climate *parent_{nullptr};
+};
+
+class RcEx3AutoTempSwitch : public switch_::Switch {
+ public:
+  void set_parent(RcEx3Climate *parent) { parent_ = parent; }
+
+ protected:
+  void write_state(bool state) override {
+    if (parent_ != nullptr)
+      parent_->set_auto_temp_mode(state);
+  }
+  RcEx3Climate *parent_{nullptr};
+};
+
+class RcEx3AutoTempOffsetNumber : public number::Number {
+ public:
+  void set_parent(RcEx3Climate *parent) { parent_ = parent; }
+
+ protected:
+  void control(float value) override {
+    if (parent_ != nullptr)
+      parent_->set_auto_temp_offset(value);
   }
   RcEx3Climate *parent_{nullptr};
 };

@@ -1,6 +1,6 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import climate, uart, sensor, button, time
+from esphome.components import climate, uart, sensor, button, time, switch, number
 from esphome.const import (
     CONF_TIME_ID,
     CONF_UPDATE_INTERVAL,
@@ -17,7 +17,7 @@ from esphome.const import (
 from . import rc_ex3_ns
 
 DEPENDENCIES = ["uart"]
-AUTO_LOAD = ["climate", "sensor", "button"]
+AUTO_LOAD = ["climate", "sensor", "button", "switch", "number"]
 
 RcEx3Climate = rc_ex3_ns.class_(
     "RcEx3Climate",
@@ -27,6 +27,8 @@ RcEx3Climate = rc_ex3_ns.class_(
 )
 RcEx3OpDataButton = rc_ex3_ns.class_("RcEx3OpDataButton", button.Button)
 RcEx3StatusButton = rc_ex3_ns.class_("RcEx3StatusButton", button.Button)
+RcEx3AutoTempSwitch = rc_ex3_ns.class_("RcEx3AutoTempSwitch", switch.Switch)
+RcEx3AutoTempOffsetNumber = rc_ex3_ns.class_("RcEx3AutoTempOffsetNumber", number.Number)
 
 CONF_OP_DATA_INTERVAL       = "op_data_interval"
 CONF_OP_DATA_ECHO_DELAY     = "op_data_echo_delay"
@@ -41,6 +43,8 @@ CONF_STATUS_BUTTON          = "status_button"
 CONF_STATUS_INTERVAL_SENSOR = "status_interval_sensor"
 CONF_LAST_STATUS_REFRESH    = "last_status_refresh"
 CONF_LAST_OP_DATA_REFRESH   = "last_op_data_refresh"
+CONF_AUTO_TEMP_MODE         = "auto_temp_mode"
+CONF_AUTO_TEMP_OFFSET       = "auto_temp_offset"
 
 CONFIG_SCHEMA = (
     climate.climate_schema(RcEx3Climate)
@@ -111,6 +115,14 @@ CONFIG_SCHEMA = (
                 device_class=DEVICE_CLASS_TIMESTAMP,
                 entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
+            cv.Optional(CONF_AUTO_TEMP_MODE): switch.switch_schema(
+                RcEx3AutoTempSwitch,
+                icon="mdi:thermostat-auto",
+            ),
+            cv.Optional(CONF_AUTO_TEMP_OFFSET): number.number_schema(
+                RcEx3AutoTempOffsetNumber,
+                icon="mdi:thermometer-plus",
+            ),
         }
     )
     .extend(uart.UART_DEVICE_SCHEMA)
@@ -173,3 +185,18 @@ async def to_code(config):
     if CONF_LAST_OP_DATA_REFRESH in config:
         sens = await sensor.new_sensor(config[CONF_LAST_OP_DATA_REFRESH])
         cg.add(var.set_last_op_data_refresh_sensor(sens))
+
+    if CONF_AUTO_TEMP_MODE in config:
+        sw = await switch.new_switch(config[CONF_AUTO_TEMP_MODE])
+        cg.add(sw.set_parent(var))
+        cg.add(var.set_auto_temp_switch(sw))
+
+    if CONF_AUTO_TEMP_OFFSET in config:
+        num = await number.new_number(
+            config[CONF_AUTO_TEMP_OFFSET],
+            min_value=-6,
+            max_value=6,
+            step=1,
+        )
+        cg.add(num.set_parent(var))
+        cg.add(var.set_auto_temp_offset_number(num))

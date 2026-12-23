@@ -98,6 +98,12 @@ climate:
 
     indoor_fan_speed:
       name: "AC Indoor Fan Speed (raw)"
+
+    auto_temp_mode:
+      name: "AC Auto Temp Mode"
+
+    auto_temp_offset:
+      name: "AC Auto Temp Offset"
       id: ac_indoor_fan
 
     op_data_button:
