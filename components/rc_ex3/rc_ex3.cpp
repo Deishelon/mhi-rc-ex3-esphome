@@ -57,11 +57,15 @@ void RcEx3Climate::request_status() {
 }
 
 void RcEx3Climate::publish_refresh_timestamp_(sensor::Sensor *s) {
+#ifdef USE_TIME
   if (s == nullptr || time_ == nullptr)
     return;
   auto now = time_->now();
   if (now.is_valid())
     s->publish_state(now.timestamp);
+#else
+  (void) s;
+#endif
 }
 
 void RcEx3Climate::update() {

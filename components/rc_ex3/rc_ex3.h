@@ -4,7 +4,9 @@
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/button/button.h"
+#ifdef USE_TIME
 #include "esphome/components/time/real_time_clock.h"
+#endif
 #include "esphome/components/uart/uart.h"
 #include <string>
 
@@ -73,7 +75,9 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   void set_op_data_echo_delay(uint32_t ms) { op_data_echo_delay_ms_ = ms; }
   void request_op_data();
   void request_status();
+#ifdef USE_TIME
   void set_time(time::RealTimeClock *t) { time_ = t; }
+#endif
 
   void set_indoor_temperature_sensor(sensor::Sensor *s)    { indoor_temperature_sensor_    = s; }
   void set_outdoor_temperature_sensor(sensor::Sensor *s)   { outdoor_temperature_sensor_   = s; }
@@ -162,7 +166,9 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
 
   void publish_refresh_timestamp_(sensor::Sensor *s);
 
+#ifdef USE_TIME
   time::RealTimeClock *time_{nullptr};
+#endif
   sensor::Sensor *indoor_temperature_sensor_    {nullptr};
   sensor::Sensor *outdoor_temperature_sensor_   {nullptr};
   sensor::Sensor *return_air_temperature_sensor_{nullptr};
