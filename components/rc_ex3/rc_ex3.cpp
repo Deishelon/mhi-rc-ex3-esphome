@@ -576,29 +576,41 @@ void RcEx3Climate::parse_operational_data(const char *buf, size_t len) {
   uint8_t data[256] = {};
   size_t data_len = hex_to_bytes(hex_data, data, sizeof(data));
 
-  if (data_len < (POS_INDOOR_FAN_SPEED - HEADER_LEN + 1)) {
+  if (data_len < (POS_COMPRESSOR_RUN_HOURS - HEADER_LEN + 1)) {
     ESP_LOGW(TAG, "op-data too short (%d bytes)", (int)data_len);
     return;
   }
 
   auto idx = [](uint8_t pos) { return pos - HEADER_LEN; };
 
-  float indoor_air  = static_cast<float>(static_cast<int8_t>(data[idx(POS_INDOOR_AIR_TEMP)]));
-  float outdoor_air = data[idx(POS_OUTDOOR_AIR_TEMP)] / 4.0f - 22.0f;
-  float return_air  = static_cast<float>(data[idx(POS_RETURN_AIR_TEMP)]) / 10.0f;
-  uint8_t comp_hz   = data[idx(POS_COMPRESSOR_HZ)];
-  uint8_t in_fan    = data[idx(POS_INDOOR_FAN_SPEED)];
+  float indoor_air     = static_cast<float>(static_cast<int8_t>(data[idx(POS_INDOOR_AIR_TEMP)]));
+  float outdoor_air    = data[idx(POS_OUTDOOR_AIR_TEMP)] / 4.0f - 22.0f;
+  float return_air     = static_cast<float>(data[idx(POS_RETURN_AIR_TEMP)]) / 10.0f;
+  uint8_t comp_hz      = data[idx(POS_COMPRESSOR_HZ)];
+  uint8_t in_fan       = data[idx(POS_INDOOR_FAN_SPEED)];
+  uint8_t out_fan      = data[idx(POS_OUTDOOR_FAN_SPEED)];
+  uint8_t iu_hrs_raw   = data[idx(POS_INDOOR_OP_HOURS)];
+  uint8_t comp_hrs_raw = data[idx(POS_COMPRESSOR_RUN_HOURS)];
 
   ESP_LOGD(TAG, "op-data raw: indoor=%d outdoor=%d return=%d",
            data[idx(POS_INDOOR_AIR_TEMP)], data[idx(POS_OUTDOOR_AIR_TEMP)], data[idx(POS_RETURN_AIR_TEMP)]);
-  ESP_LOGI(TAG, "op-data → indoor=%.1f°C outdoor=%.1f°C return=%.1f°C comp=%dHz fan=%d",
-           indoor_air, outdoor_air, return_air, comp_hz, in_fan);
+  ESP_LOGI(TAG, "op-data → indoor=%.1f°C outdoor=%.1f°C return=%.1f°C comp=%dHz in_fan=%d out_fan=%d iu_hrs=%u comp_hrs=%u",
+           indoor_air, outdoor_air, return_air, comp_hz, in_fan, out_fan,
+           iu_hrs_raw == 0xFF ? 0U : static_cast<unsigned>(iu_hrs_raw) * 100U,
+           comp_hrs_raw == 0xFF ? 0U : static_cast<unsigned>(comp_hrs_raw) * 100U);
 
   if (indoor_temperature_sensor_)     indoor_temperature_sensor_->publish_state(indoor_air);
   if (outdoor_temperature_sensor_)    outdoor_temperature_sensor_->publish_state(outdoor_air);
   if (return_air_temperature_sensor_) return_air_temperature_sensor_->publish_state(return_air);
   if (compressor_frequency_sensor_)   compressor_frequency_sensor_->publish_state(comp_hz);
-  if (indoor_fan_speed_sensor_)       indoor_fan_speed_sensor_->publish_state(in_fan);
+  if (indoor_fan_speed_sensor_ && in_fan != 0xFF)
+    indoor_fan_speed_sensor_->publish_state(in_fan);
+  if (outdoor_fan_speed_sensor_ && out_fan != 0xFF)
+    outdoor_fan_speed_sensor_->publish_state(out_fan);
+  if (indoor_operation_hours_sensor_ && iu_hrs_raw != 0xFF)
+    indoor_operation_hours_sensor_->publish_state(static_cast<float>(iu_hrs_raw) * 100.0f);
+  if (compressor_running_hours_sensor_ && comp_hrs_raw != 0xFF)
+    compressor_running_hours_sensor_->publish_state(static_cast<float>(comp_hrs_raw) * 100.0f);
 
   last_op_data_ms_ = op_data_cycle_ms_;
   op_data_ever_received_ = true;

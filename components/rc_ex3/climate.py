@@ -4,12 +4,15 @@ from esphome.components import climate, uart, sensor, button, time, switch, numb
 from esphome.const import (
     CONF_TIME_ID,
     CONF_UPDATE_INTERVAL,
+    DEVICE_CLASS_DURATION,
     DEVICE_CLASS_TEMPERATURE,
     DEVICE_CLASS_TIMESTAMP,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
+    STATE_CLASS_TOTAL_INCREASING,
     UNIT_CELSIUS,
     UNIT_HERTZ,
+    UNIT_HOUR,
     UNIT_MINUTE,
     UNIT_SECOND,
 )
@@ -35,9 +38,12 @@ CONF_OP_DATA_ECHO_DELAY     = "op_data_echo_delay"
 CONF_INDOOR_TEMPERATURE     = "indoor_temperature"
 CONF_OUTDOOR_TEMPERATURE    = "outdoor_temperature"
 CONF_RETURN_AIR_TEMPERATURE = "return_air_temperature"
-CONF_COMPRESSOR_FREQUENCY   = "compressor_frequency"
-CONF_INDOOR_FAN_SPEED       = "indoor_fan_speed"
-CONF_OP_DATA_BUTTON         = "op_data_button"
+CONF_COMPRESSOR_FREQUENCY     = "compressor_frequency"
+CONF_INDOOR_FAN_SPEED         = "indoor_fan_speed"
+CONF_OUTDOOR_FAN_SPEED        = "outdoor_fan_speed"
+CONF_INDOOR_OPERATION_HOURS   = "indoor_operation_hours"
+CONF_COMPRESSOR_RUNNING_HOURS = "compressor_running_hours"
+CONF_OP_DATA_BUTTON           = "op_data_button"
 CONF_OP_DATA_INTERVAL_SENSOR = "op_data_interval_sensor"
 CONF_STATUS_BUTTON          = "status_button"
 CONF_STATUS_INTERVAL_SENSOR = "status_interval_sensor"
@@ -84,6 +90,28 @@ CONFIG_SCHEMA = (
                 accuracy_decimals=0,
                 icon="mdi:fan",
                 state_class=STATE_CLASS_MEASUREMENT,
+            ),
+            cv.Optional(CONF_OUTDOOR_FAN_SPEED): sensor.sensor_schema(
+                accuracy_decimals=0,
+                icon="mdi:fan",
+                state_class=STATE_CLASS_MEASUREMENT,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_INDOOR_OPERATION_HOURS): sensor.sensor_schema(
+                unit_of_measurement=UNIT_HOUR,
+                accuracy_decimals=0,
+                icon="mdi:clock-outline",
+                device_class=DEVICE_CLASS_DURATION,
+                state_class=STATE_CLASS_TOTAL_INCREASING,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_COMPRESSOR_RUNNING_HOURS): sensor.sensor_schema(
+                unit_of_measurement=UNIT_HOUR,
+                accuracy_decimals=0,
+                icon="mdi:clock-outline",
+                device_class=DEVICE_CLASS_DURATION,
+                state_class=STATE_CLASS_TOTAL_INCREASING,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(CONF_OP_DATA_BUTTON): button.button_schema(
                 RcEx3OpDataButton,
@@ -157,6 +185,18 @@ async def to_code(config):
     if CONF_INDOOR_FAN_SPEED in config:
         sens = await sensor.new_sensor(config[CONF_INDOOR_FAN_SPEED])
         cg.add(var.set_indoor_fan_speed_sensor(sens))
+
+    if CONF_OUTDOOR_FAN_SPEED in config:
+        sens = await sensor.new_sensor(config[CONF_OUTDOOR_FAN_SPEED])
+        cg.add(var.set_outdoor_fan_speed_sensor(sens))
+
+    if CONF_INDOOR_OPERATION_HOURS in config:
+        sens = await sensor.new_sensor(config[CONF_INDOOR_OPERATION_HOURS])
+        cg.add(var.set_indoor_operation_hours_sensor(sens))
+
+    if CONF_COMPRESSOR_RUNNING_HOURS in config:
+        sens = await sensor.new_sensor(config[CONF_COMPRESSOR_RUNNING_HOURS])
+        cg.add(var.set_compressor_running_hours_sensor(sens))
 
     if CONF_OP_DATA_BUTTON in config:
         btn = await button.new_button(config[CONF_OP_DATA_BUTTON])

@@ -16,12 +16,15 @@
 namespace esphome {
 namespace rc_ex3 {
 
-static const uint8_t HEADER_LEN           = 4;
-static const uint8_t POS_INDOOR_AIR_TEMP  = 9;
-static const uint8_t POS_OUTDOOR_AIR_TEMP = 26;
-static const uint8_t POS_RETURN_AIR_TEMP  = 27;
-static const uint8_t POS_COMPRESSOR_HZ    = 32;
-static const uint8_t POS_INDOOR_FAN_SPEED = 45;
+static const uint8_t HEADER_LEN               = 4;
+static const uint8_t POS_INDOOR_AIR_TEMP      = 9;
+static const uint8_t POS_INDOOR_FAN_SPEED     = 13;
+static const uint8_t POS_INDOOR_OP_HOURS      = 19;
+static const uint8_t POS_OUTDOOR_AIR_TEMP     = 26;
+static const uint8_t POS_RETURN_AIR_TEMP      = 27;
+static const uint8_t POS_COMPRESSOR_HZ        = 32;
+static const uint8_t POS_OUTDOOR_FAN_SPEED    = 42;
+static const uint8_t POS_COMPRESSOR_RUN_HOURS = 45;
 
 // Op-data handshake diagnostics: log progress this often while waiting, and
 // treat this long without any reply to our last request as a stalled handshake.
@@ -87,6 +90,9 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   void set_return_air_temperature_sensor(sensor::Sensor *s){ return_air_temperature_sensor_ = s; }
   void set_compressor_frequency_sensor(sensor::Sensor *s)  { compressor_frequency_sensor_  = s; }
   void set_indoor_fan_speed_sensor(sensor::Sensor *s)      { indoor_fan_speed_sensor_      = s; }
+  void set_outdoor_fan_speed_sensor(sensor::Sensor *s)     { outdoor_fan_speed_sensor_     = s; }
+  void set_indoor_operation_hours_sensor(sensor::Sensor *s){ indoor_operation_hours_sensor_ = s; }
+  void set_compressor_running_hours_sensor(sensor::Sensor *s){ compressor_running_hours_sensor_ = s; }
   void set_last_status_refresh_sensor(sensor::Sensor *s)   { last_status_refresh_sensor_   = s; }
   void set_last_op_data_refresh_sensor(sensor::Sensor *s)  { last_op_data_refresh_sensor_  = s; }
   void set_auto_temp_switch(switch_::Switch *sw)           { auto_temp_switch_             = sw; }
@@ -179,9 +185,12 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   sensor::Sensor *indoor_temperature_sensor_    {nullptr};
   sensor::Sensor *outdoor_temperature_sensor_   {nullptr};
   sensor::Sensor *return_air_temperature_sensor_{nullptr};
-  sensor::Sensor *compressor_frequency_sensor_  {nullptr};
-  sensor::Sensor *indoor_fan_speed_sensor_      {nullptr};
-  sensor::Sensor *last_status_refresh_sensor_   {nullptr};
+  sensor::Sensor *compressor_frequency_sensor_     {nullptr};
+  sensor::Sensor *indoor_fan_speed_sensor_         {nullptr};
+  sensor::Sensor *outdoor_fan_speed_sensor_        {nullptr};
+  sensor::Sensor *indoor_operation_hours_sensor_   {nullptr};
+  sensor::Sensor *compressor_running_hours_sensor_ {nullptr};
+  sensor::Sensor *last_status_refresh_sensor_      {nullptr};
   sensor::Sensor *last_op_data_refresh_sensor_  {nullptr};
   switch_::Switch *auto_temp_switch_            {nullptr};
   number::Number *auto_temp_offset_number_      {nullptr};
