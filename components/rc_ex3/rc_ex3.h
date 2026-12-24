@@ -4,6 +4,7 @@
 #include "esphome/core/component.h"
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/sensor/sensor.h"
+#include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/button/button.h"
 #include "esphome/components/switch/switch.h"
 #include "esphome/components/number/number.h"
@@ -19,11 +20,15 @@ namespace rc_ex3 {
 static const uint8_t HEADER_LEN               = 4;
 static const uint8_t POS_INDOOR_AIR_TEMP      = 9;
 static const uint8_t POS_INDOOR_FAN_SPEED     = 13;
+static const uint8_t POS_REQUIRED_HZ          = 14;  // 2 bytes (uint16 BE / 10)
+static const uint8_t POS_ANSWER_HZ            = 16;
+static const uint8_t POS_INDOOR_EEV_OPENING   = 17;  // 2 bytes (uint16 BE)
 static const uint8_t POS_INDOOR_OP_HOURS      = 19;
 static const uint8_t POS_OUTDOOR_AIR_TEMP     = 26;
 static const uint8_t POS_RETURN_AIR_TEMP      = 27;
 static const uint8_t POS_COMPRESSOR_HZ        = 32;
 static const uint8_t POS_OUTDOOR_FAN_SPEED    = 42;
+static const uint8_t POS_DEFROST              = 44;
 static const uint8_t POS_COMPRESSOR_RUN_HOURS = 45;
 
 // Op-data handshake diagnostics: log progress this often while waiting, and
@@ -93,6 +98,10 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   void set_outdoor_fan_speed_sensor(sensor::Sensor *s)     { outdoor_fan_speed_sensor_     = s; }
   void set_indoor_operation_hours_sensor(sensor::Sensor *s){ indoor_operation_hours_sensor_ = s; }
   void set_compressor_running_hours_sensor(sensor::Sensor *s){ compressor_running_hours_sensor_ = s; }
+  void set_required_frequency_sensor(sensor::Sensor *s)    { required_frequency_sensor_    = s; }
+  void set_answer_frequency_sensor(sensor::Sensor *s)      { answer_frequency_sensor_      = s; }
+  void set_indoor_eev_opening_sensor(sensor::Sensor *s)    { indoor_eev_opening_sensor_    = s; }
+  void set_defrost_binary_sensor(binary_sensor::BinarySensor *s) { defrost_binary_sensor_  = s; }
   void set_last_status_refresh_sensor(sensor::Sensor *s)   { last_status_refresh_sensor_   = s; }
   void set_last_op_data_refresh_sensor(sensor::Sensor *s)  { last_op_data_refresh_sensor_  = s; }
   void set_auto_temp_switch(switch_::Switch *sw)           { auto_temp_switch_             = sw; }
@@ -190,6 +199,10 @@ class RcEx3Climate : public climate::Climate, public uart::UARTDevice, public Po
   sensor::Sensor *outdoor_fan_speed_sensor_        {nullptr};
   sensor::Sensor *indoor_operation_hours_sensor_   {nullptr};
   sensor::Sensor *compressor_running_hours_sensor_ {nullptr};
+  sensor::Sensor *required_frequency_sensor_       {nullptr};
+  sensor::Sensor *answer_frequency_sensor_         {nullptr};
+  sensor::Sensor *indoor_eev_opening_sensor_       {nullptr};
+  binary_sensor::BinarySensor *defrost_binary_sensor_{nullptr};
   sensor::Sensor *last_status_refresh_sensor_      {nullptr};
   sensor::Sensor *last_op_data_refresh_sensor_  {nullptr};
   switch_::Switch *auto_temp_switch_            {nullptr};

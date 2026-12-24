@@ -1,6 +1,6 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import climate, uart, sensor, button, time, switch, number
+from esphome.components import climate, uart, sensor, binary_sensor, button, time, switch, number
 from esphome.const import (
     CONF_TIME_ID,
     CONF_UPDATE_INTERVAL,
@@ -20,7 +20,7 @@ from esphome.const import (
 from . import rc_ex3_ns
 
 DEPENDENCIES = ["uart"]
-AUTO_LOAD = ["climate", "sensor", "button", "switch", "number"]
+AUTO_LOAD = ["climate", "sensor", "binary_sensor", "button", "switch", "number"]
 
 RcEx3Climate = rc_ex3_ns.class_(
     "RcEx3Climate",
@@ -43,6 +43,10 @@ CONF_INDOOR_FAN_SPEED         = "indoor_fan_speed"
 CONF_OUTDOOR_FAN_SPEED        = "outdoor_fan_speed"
 CONF_INDOOR_OPERATION_HOURS   = "indoor_operation_hours"
 CONF_COMPRESSOR_RUNNING_HOURS = "compressor_running_hours"
+CONF_REQUIRED_FREQUENCY       = "required_frequency"
+CONF_ANSWER_FREQUENCY         = "answer_frequency"
+CONF_INDOOR_EEV_OPENING       = "indoor_eev_opening"
+CONF_DEFROST                  = "defrost"
 CONF_OP_DATA_BUTTON           = "op_data_button"
 CONF_OP_DATA_INTERVAL_SENSOR = "op_data_interval_sensor"
 CONF_STATUS_BUTTON          = "status_button"
@@ -109,6 +113,31 @@ CONFIG_SCHEMA = (
                 icon="mdi:clock-outline",
                 device_class=DEVICE_CLASS_DURATION,
                 state_class=STATE_CLASS_TOTAL_INCREASING,
+            ),
+            cv.Optional(CONF_REQUIRED_FREQUENCY): sensor.sensor_schema(
+                unit_of_measurement=UNIT_HERTZ,
+                accuracy_decimals=1,
+                icon="mdi:sine-wave",
+                state_class=STATE_CLASS_MEASUREMENT,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_ANSWER_FREQUENCY): sensor.sensor_schema(
+                unit_of_measurement=UNIT_HERTZ,
+                accuracy_decimals=0,
+                icon="mdi:sine-wave",
+                state_class=STATE_CLASS_MEASUREMENT,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_INDOOR_EEV_OPENING): sensor.sensor_schema(
+                unit_of_measurement="pulses",
+                accuracy_decimals=0,
+                icon="mdi:valve",
+                state_class=STATE_CLASS_MEASUREMENT,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+            cv.Optional(CONF_DEFROST): binary_sensor.binary_sensor_schema(
+                icon="mdi:snowflake-melt",
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(CONF_OP_DATA_BUTTON): button.button_schema(
                 RcEx3OpDataButton,
@@ -194,6 +223,22 @@ async def to_code(config):
     if CONF_COMPRESSOR_RUNNING_HOURS in config:
         sens = await sensor.new_sensor(config[CONF_COMPRESSOR_RUNNING_HOURS])
         cg.add(var.set_compressor_running_hours_sensor(sens))
+
+    if CONF_REQUIRED_FREQUENCY in config:
+        sens = await sensor.new_sensor(config[CONF_REQUIRED_FREQUENCY])
+        cg.add(var.set_required_frequency_sensor(sens))
+
+    if CONF_ANSWER_FREQUENCY in config:
+        sens = await sensor.new_sensor(config[CONF_ANSWER_FREQUENCY])
+        cg.add(var.set_answer_frequency_sensor(sens))
+
+    if CONF_INDOOR_EEV_OPENING in config:
+        sens = await sensor.new_sensor(config[CONF_INDOOR_EEV_OPENING])
+        cg.add(var.set_indoor_eev_opening_sensor(sens))
+
+    if CONF_DEFROST in config:
+        sens = await binary_sensor.new_binary_sensor(config[CONF_DEFROST])
+        cg.add(var.set_defrost_binary_sensor(sens))
 
     if CONF_OP_DATA_BUTTON in config:
         btn = await button.new_button(config[CONF_OP_DATA_BUTTON])

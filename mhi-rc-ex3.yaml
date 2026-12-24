@@ -108,6 +108,18 @@ climate:
     compressor_running_hours:
       name: "AC Compressor Running Hours"
 
+    required_frequency:
+      name: "AC Required Frequency"
+
+    answer_frequency:
+      name: "AC Answer Frequency"
+
+    indoor_eev_opening:
+      name: "AC Indoor EEV Opening"
+
+    defrost:
+      name: "AC Defrost"
+
     auto_temp_mode:
       name: "AC Auto Temp Mode"
 

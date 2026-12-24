@@ -591,13 +591,21 @@ void RcEx3Climate::parse_operational_data(const char *buf, size_t len) {
   uint8_t out_fan      = data[idx(POS_OUTDOOR_FAN_SPEED)];
   uint8_t iu_hrs_raw   = data[idx(POS_INDOOR_OP_HOURS)];
   uint8_t comp_hrs_raw = data[idx(POS_COMPRESSOR_RUN_HOURS)];
+  uint16_t req_hz_raw  = (static_cast<uint16_t>(data[idx(POS_REQUIRED_HZ)]) << 8) |
+                         data[idx(POS_REQUIRED_HZ) + 1];
+  uint8_t ans_hz       = data[idx(POS_ANSWER_HZ)];
+  uint16_t iu_eev_raw  = (static_cast<uint16_t>(data[idx(POS_INDOOR_EEV_OPENING)]) << 8) |
+                         data[idx(POS_INDOOR_EEV_OPENING) + 1];
+  uint8_t defrost_raw  = data[idx(POS_DEFROST)];
 
-  ESP_LOGD(TAG, "op-data raw: indoor=%d outdoor=%d return=%d",
-           data[idx(POS_INDOOR_AIR_TEMP)], data[idx(POS_OUTDOOR_AIR_TEMP)], data[idx(POS_RETURN_AIR_TEMP)]);
-  ESP_LOGI(TAG, "op-data → indoor=%.1f°C outdoor=%.1f°C return=%.1f°C comp=%dHz in_fan=%d out_fan=%d iu_hrs=%u comp_hrs=%u",
+  ESP_LOGD(TAG, "op-data raw: indoor=%d outdoor=%d return=%d req_hz=0x%04X ans_hz=0x%02X iu_eev=0x%04X defrost=0x%02X",
+           data[idx(POS_INDOOR_AIR_TEMP)], data[idx(POS_OUTDOOR_AIR_TEMP)], data[idx(POS_RETURN_AIR_TEMP)],
+           req_hz_raw, ans_hz, iu_eev_raw, defrost_raw);
+  ESP_LOGI(TAG, "op-data → indoor=%.1f°C outdoor=%.1f°C return=%.1f°C comp=%dHz in_fan=%d out_fan=%d iu_hrs=%u comp_hrs=%u defrost=%u",
            indoor_air, outdoor_air, return_air, comp_hz, in_fan, out_fan,
            iu_hrs_raw == 0xFF ? 0U : static_cast<unsigned>(iu_hrs_raw) * 100U,
-           comp_hrs_raw == 0xFF ? 0U : static_cast<unsigned>(comp_hrs_raw) * 100U);
+           comp_hrs_raw == 0xFF ? 0U : static_cast<unsigned>(comp_hrs_raw) * 100U,
+           defrost_raw == 0xFF ? 0U : static_cast<unsigned>((defrost_raw & 0x0F) != 0));
 
   if (indoor_temperature_sensor_)     indoor_temperature_sensor_->publish_state(indoor_air);
   if (outdoor_temperature_sensor_)    outdoor_temperature_sensor_->publish_state(outdoor_air);
@@ -611,6 +619,14 @@ void RcEx3Climate::parse_operational_data(const char *buf, size_t len) {
     indoor_operation_hours_sensor_->publish_state(static_cast<float>(iu_hrs_raw) * 100.0f);
   if (compressor_running_hours_sensor_ && comp_hrs_raw != 0xFF)
     compressor_running_hours_sensor_->publish_state(static_cast<float>(comp_hrs_raw) * 100.0f);
+  if (required_frequency_sensor_ && req_hz_raw != 0xFFFF)
+    required_frequency_sensor_->publish_state(static_cast<float>(req_hz_raw) / 10.0f);
+  if (answer_frequency_sensor_ && ans_hz != 0xFF)
+    answer_frequency_sensor_->publish_state(ans_hz);
+  if (indoor_eev_opening_sensor_ && iu_eev_raw != 0xFFFF)
+    indoor_eev_opening_sensor_->publish_state(iu_eev_raw);
+  if (defrost_binary_sensor_ && defrost_raw != 0xFF)
+    defrost_binary_sensor_->publish_state((defrost_raw & 0x0F) != 0);
 
   last_op_data_ms_ = op_data_cycle_ms_;
   op_data_ever_received_ = true;

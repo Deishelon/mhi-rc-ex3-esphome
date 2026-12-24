@@ -22,6 +22,20 @@ This document describes the RC-EX3 operational ("drive") data protocol, verified
 4. The `RSR1` response contains a 4-byte ASCII header (`"RSR1"`) followed by 65 hex-encoded binary bytes (130 ASCII hex
    characters) and the 2-char checksum.
 
+### Why `RSR1` Takes ~40–50 Seconds
+
+The 40–50 s turnaround is a **hardware/protocol limitation of the RC-EX3 wall controller**, not a UART baud-rate or
+ESPHome issue:
+
+- **Fast `RSSL` (~15–150 ms):** Standard status and control queries (`RSSL`) are served directly from the RC-EX3's local
+  memory.
+- **Slow `RSR1` (~40–50 s):** The RC-EX3 does not continuously cache the 65 bytes of indoor and outdoor diagnostic data.
+  Upon receiving `RSR10000E8`, it sequentially polls the indoor unit (IU) and outdoor unit (OU) over the slow MHI 2-wire
+  bus for each temperature, frequency, EEV, fan, and runtime register.
+- **`RSR2` retry loop:** While collection is in progress, the panel answers `RSR2` ("busy / not ready"). In
+  `PC-Remote.exe` (`sub_52c710`), `RSR2` returns without setting the ready flag (`data_57db4a = 0xFFFF`), so even the
+  official Windows application sits in a retry loop (`RSR20000E9`) behind `ProgressDialog` until `RSR1` arrives.
+
 ## `RSR1` Payload Layout
 
 Offsets below are:
@@ -31,21 +45,21 @@ Offsets below are:
 - **Unavailable sentinel:** `0xFF` (or `0xFFFF` for 2-byte fields) is rendered as `"-"` in `PC-Remote.exe` and skipped
   by the ESPHome component.
 
-| Decoded Byte | `POS` (`+4`) | `PC-Remote.exe` Label | Type / Decoding                               | ESPHome Sensor             |
-|--------------|--------------|-----------------------|-----------------------------------------------|----------------------------|
-| `5`          | `9`          | Indoor air temp       | `int8` (°C)                                   | `indoor_temperature`       |
-| `9`          | `13`         | `IU fan speed`        | `uint8` raw speed step (`0xFF` = unavailable) | `indoor_fan_speed`         |
-| `10..11`     | `14..15`     | `Required Hz`         | `uint16` BE (`0xFFFF` = unavailable)          | —                          |
-| `12`         | `16`         | `Answer Hz`           | `uint8` (`0xFF` = unavailable)                | —                          |
-| `13..14`     | `17..18`     | `IU EEV opening`      | `uint16` BE (`0xFFFF` = unavailable)          | —                          |
-| `15`         | `19`         | `IU operation Hrs.`   | `uint8 * 100` hours (`0xFF` = unavailable)    | `indoor_operation_hours`   |
-| `16..21`     | `20..25`     | *(discarded)*         | 6 bytes read and discarded by `sub_52c710`    | —                          |
-| `22`         | `26`         | Outdoor air temp      | `uint8 / 4.0 - 22.0` (°C)                     | `outdoor_temperature`      |
-| `23`         | `27`         | Return air temp       | `uint8 / 10.0` (°C)                           | `return_air_temperature`   |
-| `28`         | `32`         | Compressor frequency  | `uint8` (Hz)                                  | `compressor_frequency`     |
-| `38`         | `42`         | `OU fan speed`        | `uint8` raw speed step (`0xFF` = unavailable) | `outdoor_fan_speed`        |
-| `40`         | `44`         | `Defrost`             | `uint8`                                       | —                          |
-| `41`         | `45`         | `Comp. running Hrs`   | `uint8 * 100` hours (`0xFF` = unavailable)    | `compressor_running_hours` |
+| Decoded Byte | `POS` (`+4`) | `PC-Remote.exe` Label | Type / Decoding                                                 | ESPHome Entity              |
+|--------------|--------------|-----------------------|-----------------------------------------------------------------|-----------------------------|
+| `5`          | `9`          | Indoor air temp       | `int8` (°C)                                                     | `indoor_temperature`        |
+| `9`          | `13`         | `IU fan speed`        | `uint8` raw speed step (`0xFF` = unavailable)                   | `indoor_fan_speed`          |
+| `10..11`     | `14..15`     | `Required Hz`         | `uint16` BE `/ 10.0` (Hz, `0xFFFF` = unavailable)               | `required_frequency`        |
+| `12`         | `16`         | `Answer Hz`           | `uint8` (Hz, `0xFF` = unavailable)                              | `answer_frequency`          |
+| `13..14`     | `17..18`     | `IU EEV opening`      | `uint16` BE (pulses, `0xFFFF` = unavailable)                    | `indoor_eev_opening`        |
+| `15`         | `19`         | `IU operation Hrs.`   | `uint8 * 100` hours (`0xFF` = unavailable)                      | `indoor_operation_hours`    |
+| `16..21`     | `20..25`     | *(discarded)*         | 6 bytes read and discarded by `sub_52c710`                      | —                           |
+| `22`         | `26`         | Outdoor air temp      | `uint8 / 4.0 - 22.0` (°C)                                       | `outdoor_temperature`       |
+| `23`         | `27`         | Return air temp       | `uint8 / 10.0` (°C)                                             | `return_air_temperature`    |
+| `28`         | `32`         | Compressor frequency  | `uint8` (Hz)                                                    | `compressor_frequency`      |
+| `38`         | `42`         | `OU fan speed`        | `uint8` raw speed step (`0xFF` = unavailable)                   | `outdoor_fan_speed`         |
+| `40`         | `44`         | `Defrost`             | `uint8`, active when `(val & 0x0F) != 0` (`0xFF` = unavailable) | `defrost` (`binary_sensor`) |
+| `41`         | `45`         | `Comp. running Hrs`   | `uint8 * 100` hours (`0xFF` = unavailable)                      | `compressor_running_hours`  |
 
 ### Notes on `IU fan speed` vs `Comp. running Hrs`
 
@@ -66,4 +80,8 @@ Earlier community implementations mapped `POS = 45` (decoded byte `41`) to indoo
 | `0x52d8d0` | Sequential 2-char ASCII hex byte reader                                                            |
 | `0x512a20` | `DriveDataDialog` grid setup & formatting (copies `0x57b5a0` to `Me + 0x38`)                       |
 | `0x55cd70` | `IU fan speed` formatter (`"-"`, or `Format(val, "0") & "Speed"`)                                  |
+| `0x55cf80` | `Required Hz` formatter (`"-"` if `>= 0xFFFF`, else `Format(val / 10, "0") & "Hz"`)                |
+| `0x55d1b0` | `Answer Hz` formatter (`"-"` if `>= 0xFF`, else `Format(val, "0") & "Hz"`)                         |
+| `0x55d3c0` | `IU EEV opening` formatter (`"-"` if `>= 0xFFFF`, else `Format(val, "0") & "pulse"`)               |
 | `0x55d5d0` | `IU operation Hrs.` / `Comp. running Hrs` formatter (`"-"`, or `Format(val * 100, "0") & "hours"`) |
+| `0x55fda0` | `Defrost` formatter (`"-"` if `>= 0xFF`, else `(val & 0x0F) <= 0` → `OFF` / `> 0` → `ON`)          |
