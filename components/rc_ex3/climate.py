@@ -95,7 +95,6 @@ CONFIG_SCHEMA = (
                 accuracy_decimals=0,
                 icon="mdi:fan",
                 state_class=STATE_CLASS_MEASUREMENT,
-                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(CONF_INDOOR_OPERATION_HOURS): sensor.sensor_schema(
                 unit_of_measurement=UNIT_HOUR,
@@ -103,7 +102,6 @@ CONFIG_SCHEMA = (
                 icon="mdi:clock-outline",
                 device_class=DEVICE_CLASS_DURATION,
                 state_class=STATE_CLASS_TOTAL_INCREASING,
-                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(CONF_COMPRESSOR_RUNNING_HOURS): sensor.sensor_schema(
                 unit_of_measurement=UNIT_HOUR,
@@ -111,7 +109,6 @@ CONFIG_SCHEMA = (
                 icon="mdi:clock-outline",
                 device_class=DEVICE_CLASS_DURATION,
                 state_class=STATE_CLASS_TOTAL_INCREASING,
-                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(CONF_OP_DATA_BUTTON): button.button_schema(
                 RcEx3OpDataButton,
