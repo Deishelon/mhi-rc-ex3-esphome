@@ -19,7 +19,7 @@ The RC-EX3 panel is fitted to most MHI ducted and split-system indoor units, inc
 ## What you get in Home Assistant
 
 - Full **climate entity**: on/off, mode (Auto/Cool/Heat/Dry/Fan), fan speed (Auto/1/2/3/4), target temperature (16–30 °C in 0.5 °C steps)
-- **Diagnostic sensors** (all optional): indoor temperature, outdoor temperature, return-air temperature, compressor frequency (Hz), compressor run-hours, indoor fan speed (raw), outdoor fan speed (raw)
+- **Diagnostic sensors** (created automatically; disable any you don't need in Home Assistant): indoor temperature, outdoor temperature, return-air temperature, compressor frequency (Hz), compressor run-hours, indoor fan speed (raw), outdoor fan speed (raw), and more
 - OTA firmware updates via the ESPHome dashboard
 - Automatic reconnect / fallback AP if Wi-Fi drops
 
@@ -178,10 +178,35 @@ uart:
 
 climate:
   - platform: rc_ex3
-    update_interval: 5min  # Status poll period; reduce if you need faster updates
+    status_update_interval: 5min  # Status poll period; reduce if you need faster updates
 ```
 
 If you're using a different ESP32 board and want to reassign pins, change `rx_pin` / `tx_pin` here. The baud rate and parity must stay at 38400 / EVEN — this is fixed by the RC-EX3 panel.
+
+### Overriding auto-created entities
+
+All sensors, binary sensors, buttons, switches, and numbers are created automatically with default names and can be disabled directly in Home Assistant. If you want to customize an entity in YAML (rename it, assign an `id` for lambdas, add sensor `filters`, set `disabled_by_default: true`, etc.), add its key under the `rc_ex3` climate entry:
+
+```yaml
+climate:
+  - platform: rc_ex3
+    name: "Living Room AC"
+    uart_id: rc_ex3_uart
+    indoor_temperature:
+      name: "Living Room Indoor Temp"
+      id: ac_indoor_temp
+      filters:
+        - offset: -0.5
+    defrost:
+      disabled_by_default: true
+```
+
+Available entity keys:
+- **Sensors:** `indoor_temperature`, `outdoor_temperature`, `return_air_temperature`, `compressor_frequency`, `indoor_fan_speed`, `outdoor_fan_speed`, `indoor_operation_hours`, `compressor_running_hours`, `required_frequency`, `answer_frequency`, `indoor_eev_opening`, `status_interval_sensor`, `last_status_refresh`, `last_op_data_refresh`
+- **Text sensor:** `op_data_interval_sensor`
+- **Binary sensor:** `defrost`
+- **Buttons:** `op_data_button`, `status_button`
+- **Switch / Number:** `auto_temp_mode`, `auto_temp_offset`
 
 ---
 

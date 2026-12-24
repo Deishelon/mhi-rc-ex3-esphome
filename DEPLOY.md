@@ -103,7 +103,7 @@ If you see nothing from `rc_ex3` after 60 seconds:
 
 Home Assistant will discover:
 - **Climate entity** — `climate.living_room_ac` (mode, fan speed, target temp, current temp)
-- **Sensor entities** — indoor/outdoor temp, compressor frequency, compressor hours, fan speeds (if configured in the YAML)
+- **Sensor entities** — indoor/outdoor temp, compressor frequency, compressor hours, fan speeds, and more (created automatically; disable any you don't need in HA)
 
 ---
 

@@ -35,7 +35,7 @@ static const uint8_t POS_COMPRESSOR_RUN_HOURS = 45;
 // treat this long without any reply to our last request as a stalled handshake.
 static const uint32_t OP_DATA_PROGRESS_LOG_MS = 10000;
 static const uint32_t OP_DATA_STALL_MS        = 5000;
-// Tolerance when checking whether op_data_interval has elapsed at update().
+// Tolerance when checking whether diagnostic_update_interval has elapsed at update().
 static const uint32_t OP_DATA_INTERVAL_SLACK_MS = 5000;
 
 // Poll status this long after an HA command to read the applied state.

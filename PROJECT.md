@@ -104,7 +104,7 @@ If the unit responds with `RSR2...` (the payload is just `RSR20000`, with no pro
 | 0 ms       | 1791–1872 | 37.5–39.2 s |
 | 250 ms     | 132–141 | 37.2–39.7 s |
 
-The unit answers each echo in ~11–90 ms. Capping the handshake (5 retries, then 15 s) meant `RSR1` was never reached, and abandoning it part-way appeared to leave the panel ignoring commands. `op_data_echo_delay` (0–2000 ms, default 500 ms, matching the upstream project's `delay(500)`) paces the echoes; the handshake logs its retry count, duration and reply latency, and stops waiting (sending nothing) if the unit goes silent for 5 s. HA commands sent during the handshake still work (see command replies above).  
+The unit answers each echo in ~11–90 ms. Capping the handshake (5 retries, then 15 s) meant `RSR1` was never reached, and abandoning it part-way appeared to leave the panel ignoring commands. `diagnostic_echo_delay` (0–2000 ms, default 500 ms, matching the upstream project's `delay(500)`) paces the echoes; the handshake logs its retry count, duration and reply latency, and stops waiting (sending nothing) if the unit goes silent for 5 s. HA commands sent during the handshake still work (see command replies above).  
 If the unit responds with `RSR1...`, the rest is hex-encoded binary data.
 
 After stripping the 4-char `RSR1` header, the binary blob is decoded. Confirmed byte positions (from upstream reverse engineering):
@@ -144,12 +144,12 @@ The `loop()` method accumulates incoming bytes into `rx_buf_[]` using a two-stat
 
 ### Two-Phase Polling
 
-Each polling cycle (`update_interval`: component default 30 s, the example YAML uses 5 min) does up to two serial transactions:
+Each polling cycle (`status_update_interval`: default 5 min) does up to two serial transactions:
 
-1. **Status query** → queued in `update()`, unless an HA command's confirming status query is still to come or a status reply was applied less than half an `update_interval` ago (a recent confirmation). This way confirmations add no net traffic, and the state is never more than ~1.5 intervals old
-2. **Operational data query** → only on cycles where `op_data_interval` (minutes, 0–1440, `0` = never) has elapsed since the `update()` that requested the last successful op-data (with 5 s slack, so a 5 min interval with a 5 min `update_interval` runs every cycle despite the ~40 s handshake); fired on the next `loop()` tick after the status response arrives (via `op_data_pending_` flag), or queued directly when the cycle's status query was skipped
+1. **Status query** → queued in `update()`, unless an HA command's confirming status query is still to come or a status reply was applied less than half a `status_update_interval` ago (a recent confirmation). This way confirmations add no net traffic, and the state is never more than ~1.5 intervals old
+2. **Operational data query** → only on cycles where `diagnostic_update_interval` (minutes, 0–1440, `0` = never) has elapsed since the `update()` that requested the last successful op-data (with 5 s slack, so a 5 min interval with a 5 min `status_update_interval` runs every cycle despite the ~40 s handshake); fired on the next `loop()` tick after the status response arrives (via `op_data_pending_` flag), or queued directly when the cycle's status query was skipped
 
-This avoids sending both requests simultaneously and overlapping their responses. `current_temperature` in the HA climate card comes from the op-data indoor temperature, so it stays empty if `op_data_interval` is `0`.
+This avoids sending both requests simultaneously and overlapping their responses. `current_temperature` in the HA climate card comes from the op-data indoor temperature, so it stays empty if `diagnostic_update_interval` is `0`.
 
 ### Request scheduling
 

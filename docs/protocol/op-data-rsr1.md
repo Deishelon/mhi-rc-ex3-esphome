@@ -17,7 +17,7 @@ This document describes the RC-EX3 operational ("drive") data protocol, verified
    ```
 2. While the panel is still collecting data from the indoor/outdoor units, it replies with an `RSR2` ("not ready")
    frame.
-3. Host echoes `RSR20000E9` (paced by `op_data_echo_delay`, default `500 ms`) until the panel responds with an `RSR1`
+3. Host echoes `RSR20000E9` (paced by `diagnostic_echo_delay`, default `500 ms`) until the panel responds with an `RSR1`
    frame.
 4. The `RSR1` response contains a 4-byte ASCII header (`"RSR1"`) followed by 65 hex-encoded binary bytes (130 ASCII hex
    characters) and the 2-char checksum.

@@ -93,9 +93,9 @@ void RcEx3Climate::update() {
     return;
 
   // Measured from the update() that requested the last successful op-data,
-  // with slack for scheduler jitter, so op_data_interval: 5 with a 5 min
-  // update_interval really runs every cycle (the ~40 s handshake no longer
-  // pushes it to every other cycle).
+  // with slack for scheduler jitter, so diagnostic_update_interval: 5min with a
+  // 5 min status_update_interval really runs every cycle (the ~40 s handshake no
+  // longer pushes it to every other cycle).
   const uint32_t interval_ms = op_data_interval_minutes_ * 60000UL;  // >= 60 s > slack
   if (!op_data_ever_received_ || (now - last_op_data_ms_) >= interval_ms - OP_DATA_INTERVAL_SLACK_MS) {
     // Normally chained to the status reply; with no poll this cycle, queue it
@@ -677,7 +677,7 @@ void RcEx3Climate::send_status_request() {
 // RSR2 means "not ready": echo RSR20000E9 and the unit eventually answers RSR1.
 // Deliberately unbounded: the unit can take ~40 s (1800+ immediate echoes) to
 // become ready, and abandoning the handshake part-way appeared to leave the
-// panel ignoring commands. op_data_echo_delay only paces the echoes.
+// panel ignoring commands. diagnostic_echo_delay only paces the echoes.
 
 void RcEx3Climate::handle_op_data_not_ready_(const char *buf) {
   const uint32_t now = millis();

@@ -72,75 +72,8 @@ uart:
 # ── Climate entity ────────────────────────────────────────────────────────────
 climate:
   - platform: rc_ex3
-    name: "Living Room AC"
+    name: "Heat pump"
     uart_id: rc_ex3_uart
     time_id: ha_time
-    update_interval: 5min   # status poll cadence
-    op_data_interval: 5    # 0 = disable diagnostic sensor requests (prevents "communicating with PC" mode)
-    # op_data_echo_delay: 500ms   # pause before each op-data "not ready" echo (default 500ms; 0 = immediate)
-
-    # ── Diagnostic sensors (all optional – remove any you don't need) ─────────
-    indoor_temperature:
-      name: "AC Indoor Temperature"
-      id: ac_indoor_temp
-
-    outdoor_temperature:
-      name: "AC Outdoor Temperature"
-      id: ac_outdoor_temp
-
-    return_air_temperature:
-      name: "AC Return Air Temperature"
-      id: ac_return_air_temp
-
-    compressor_frequency:
-      name: "AC Compressor Frequency"
-      id: ac_compressor_hz
-
-    indoor_fan_speed:
-      name: "AC Indoor Fan Speed (raw)"
-
-    outdoor_fan_speed:
-      name: "AC Outdoor Fan Speed (raw)"
-
-    indoor_operation_hours:
-      name: "AC Indoor Operation Hours"
-
-    compressor_running_hours:
-      name: "AC Compressor Running Hours"
-
-    required_frequency:
-      name: "AC Required Frequency"
-
-    answer_frequency:
-      name: "AC Answer Frequency"
-
-    indoor_eev_opening:
-      name: "AC Indoor EEV Opening"
-
-    defrost:
-      name: "AC Defrost"
-
-    auto_temp_mode:
-      name: "AC Auto Temp Mode"
-
-    auto_temp_offset:
-      name: "AC Auto Temp Offset"
-      id: ac_indoor_fan
-
-    op_data_button:
-      name: "AC Poll Diagnostic Data"
-
-    op_data_interval_sensor:
-      name: "AC Diagnostic Poll Interval"
-
-    status_button:
-      name: "AC Poll Status"
-
-    status_interval_sensor:
-      name: "AC Status Poll Interval"
-
-    last_status_refresh:
-      name: "AC Last Status Refresh"
-
-    last_op_data_refresh:
-      name: "AC Last Diagnostic Refresh"
+    status_update_interval: 5min   # A/C Status poll interval (default: 5min)
+    diagnostic_update_interval: 0  # 0 / off = disable diagnostic sensor requests (default off); To enable i.e. 10min
