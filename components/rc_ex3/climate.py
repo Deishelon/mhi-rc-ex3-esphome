@@ -113,6 +113,7 @@ CONFIG_SCHEMA = (
                 accuracy_decimals=0,
                 icon="mdi:sine-wave",
                 state_class=STATE_CLASS_MEASUREMENT,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(
                 CONF_INDOOR_FAN_SPEED,
@@ -139,6 +140,7 @@ CONFIG_SCHEMA = (
                 icon="mdi:clock-outline",
                 device_class=DEVICE_CLASS_DURATION,
                 state_class=STATE_CLASS_TOTAL_INCREASING,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(
                 CONF_COMPRESSOR_RUNNING_HOURS,
@@ -149,6 +151,7 @@ CONFIG_SCHEMA = (
                 icon="mdi:clock-outline",
                 device_class=DEVICE_CLASS_DURATION,
                 state_class=STATE_CLASS_TOTAL_INCREASING,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
             ),
             cv.Optional(
                 CONF_REQUIRED_FREQUENCY,
