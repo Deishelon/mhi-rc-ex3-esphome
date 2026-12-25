@@ -30,29 +30,23 @@ The RC-EX3 panel is fitted to most MHI ducted and split-system indoor units, inc
 ### What you need
 
 - Any ESP32 board (the only requirements are 3.3 V I/O and two free GPIO pins for UART.)
-- Small **3.3 V buck converter** (e.g. MP1584 or similar AliExpress module) - a linear regulator draws too much quiescent current from the panel rail
+- A **buck converter** rated for the panel's supply ~roughly 18 V VCC rail, stepping it down to 3.3 V (e.g. an MP1584 module); a linear
+  regulator draws too much quiescent current from the panel rail
 - **470 µF / 10 V capacitor** across the 3.3 V and GND rails (the ESP32 can pull transient current spikes that brown-out the panel)
-- 4xjumper wires or bent header pins or solid core Ethernet cable
+- 4 jumper wires, bent header pins, or solid-core Ethernet cable
 
 ### Wiring
 
-The RC-EX3 PCB has four through-hole vias accessible after taking the display off:
+The RC-EX3 PCB has four through-hole vias accessible after taking display cover:
 
 ![RC-EX3 PCB Overview](docs/install/overview.jpg)
 
-| Panel via | ESP32 pin                                 | Notes                       |
-|-----------|-------------------------------------------|-----------------------------|
-| VCC       | Buck converter IN → 3.3 V OUT → ESP32 3V3 | Do **not** use a linear reg |
-| GND       | GND                                       |                             |
-| TX        | **GPIO16** (UART RX)                      | Panel → ESP32               |
-| RX        | **GPIO17** (UART TX)                      | ESP32 → Panel               |
-
-Prepare 4 wires to connect to the panels PCB (vcc, gnd, tx & rx).
-
 #### Connect the power
 
-It's recommended to add a capacitor across the (output) 3.3 V and GND rails of buck converter.
-If you are using a buck converter with a variable output voltage, make sure it is set to 3.3V before connecting ESP.
+The panel's VCC is ~18 V, step it down with a buck converter rated for that input voltage, then connect its 3.3 V output to the ESP32.
+If the converter has an adjustable output, verify it is set to 3.3 V before connecting the ESP32.
+
+Add the capacitor across the converter's 3.3 V output and GND.
 
 ![Power Pins](/docs/install/power_2.jpg)
 
@@ -97,7 +91,31 @@ climate:
     name: "AC"
     uart_id: rc_ex3_uart
     time_id: ha_time
+    status_update_interval: 5min # Default to 5min if not set
+    diagnostic_update_interval: off # Disabled by default; set e.g. 10min for periodic polling
 ```
+
+Diagnostic polling is disabled by default, so diagnostic sensors will not update periodically unless you set
+`diagnostic_update_interval` to an interval such as `10min`. 
+
+The climate entity's current temperature also comes from
+diagnostic data, so it remains unavailable until the first diagnostic cycle completes. 
+
+A cycle takes about 38–40 seconds
+on the tested unit; 
+
+You can start one with the **Poll Diagnostic Data** button in Home Assistant.
+
+### Home Assistant Entities
+
+With the example configuration, the component provides:
+
+- The `AC` climate entity for power, mode, fan, and temperature controls.
+- The `Auto Temp Mode` switch and `Auto Temp Offset` number. The offset ranges from −6 to +6 °C in 1 °C steps.
+- Indoor, outdoor, and return-air temperature sensors, plus operating diagnostics for fan speeds, operating hours,
+  frequencies, indoor EEV opening, and defrost status.
+- `Poll Status` and `Poll Diagnostic Data` buttons, poll-interval entities, and `Last Status Refresh` and
+  `Last Diagnostic Refresh` timestamps.
 
 ### Troubleshooting
 
