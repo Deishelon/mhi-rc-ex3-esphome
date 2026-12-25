@@ -1,0 +1,44 @@
+# Local development configuration for IDE indexing (compile_commands.json)
+# and local compile checks. Uses the local components/ directory and does
+# not require a secrets.yaml file.
+
+esphome:
+  name: mhi-rc-ex3-dev
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+wifi:
+  ssid: "dev-placeholder"
+  password: "dev-placeholder"
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [ rc_ex3 ]
+
+uart:
+  id: rc_ex3_uart
+  rx_pin: GPIO5
+  tx_pin: GPIO4
+  baud_rate: 38400
+  parity: EVEN
+  stop_bits: 1
+  data_bits: 8
+
+climate:
+  - platform: rc_ex3
+    name: "AC"
+    uart_id: rc_ex3_uart
+    time_id: ha_time

@@ -1,0 +1,8 @@
+[project]
+name = "mhi-rc-ex3-esphome"
+version = "0.1.0"
+description = "ESPHome external component for Mitsubishi Heavy Industries RC-EX3 wall controller"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "esphome",
+]
